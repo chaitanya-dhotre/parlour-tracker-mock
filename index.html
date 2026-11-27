@@ -1,0 +1,1058 @@
+<meta charset="utf-8">
+<title>Glow Beauty Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column on phones, sidebar + content on desktop. */
+:root{
+  --plum:#7A2E5B; --plum-deep:#5E2147; --pink:#F8E1EC; --bg:#FAF7F9; --fg:#2B2B2B; --muted:#7A6F77;
+  --card:#FFFFFF; --line:#EEE4EA; --field:#E3D4DD; --green:#25D366; --green-deep:#178A47; --red:#B42357;
+  --chat:#ECE5DD; --bubble:#DCF8C6; --wa-head:#075E54; --tick:#8A9AA3; --read:#53BDEB;
+  --shadow:0 1px 2px rgba(74,30,58,.06),0 8px 22px rgba(74,30,58,.07);
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:22px;font-weight:800}
+h2{font-size:18px;font-weight:700;margin:14px 0 0}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+small{font-size:13px;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.center{text-align:center}
+.grow{flex:1;min-width:0}
+.grow b{display:block;overflow-wrap:anywhere}
+.grow small{display:block;margin-top:2px}
+.num{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+
+/* Shell */
+.side{display:none}
+.main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:112px;max-width:760px;margin:0 auto}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:10px;padding-block:12px;background:var(--bg)}
+.title{font-size:20px;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avatar-btn{width:40px;height:40px;border-radius:50%;background:var(--plum);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;flex:none}
+.icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;box-shadow:var(--shadow);flex:none;color:var(--plum)}
+.content{display:grid;gap:12px}
+.powered{font-size:12px;color:var(--muted);text-align:center;margin:20px 0 0}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:#fff;border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.tab{display:grid;justify-items:center;align-content:center;gap:3px;min-height:54px;padding:4px 0;border-radius:12px;color:var(--muted);font-size:10.5px;font-weight:600;min-width:0;text-align:center}
+.tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tab.on{color:var(--plum);background:var(--pink)}
+.login{min-height:100vh;display:grid;align-content:center;justify-items:center;gap:18px;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.login-card{width:100%;max-width:380px;background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:28px 22px;display:grid;gap:14px;text-align:center}
+.login-card .field{text-align:left}
+.logo{width:64px;height:64px;border-radius:20px;background:var(--plum);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;margin:0 auto;letter-spacing:.5px;flex:none}
+.logo.sm{width:44px;height:44px;border-radius:14px;font-size:16px}
+
+/* Cards, rows, avatars */
+.card{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:16px;display:grid;gap:12px;align-content:start}
+.card > h3{margin:0}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;border-bottom:1px solid var(--line)}
+.card .row:last-child{border-bottom:0}
+.card > .row:first-child{padding-top:0}
+.card > .row:last-child{padding-bottom:0}
+.av{width:40px;height:40px;border-radius:50%;background:var(--pink);color:var(--plum);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.av.xl{width:72px;height:72px;font-size:24px;margin:0 auto}
+.picked{display:flex;align-items:center;gap:12px}
+
+/* Stats and home */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:14px;min-width:0}
+.stat small{font-size:12.5px;line-height:1.3;display:block}
+.stat b{display:block;font-size:20px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stats.three .stat b{font-size:17px}
+.hello p{margin-top:4px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.qbtn{background:var(--plum);color:#fff;border-radius:12px;padding:14px 6px;display:grid;justify-items:center;gap:6px;text-align:center;font-size:13px;font-weight:600;box-shadow:var(--shadow);min-height:44px}
+.qbtn.alt{background:#fff;color:var(--plum)}
+.qbtn span{line-height:1.2}
+
+/* Buttons and inputs */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;font-weight:700;font-size:16px;padding:0 16px;text-align:center;border:1.5px solid transparent}
+.btn svg{flex:none}
+.btn-primary{background:var(--plum);color:#fff}
+.btn-outline{background:#fff;color:var(--plum);border-color:var(--plum)}
+.btn-ghost{background:var(--pink);color:var(--plum-deep)}
+.btn-wa{background:var(--green);color:#052e16}
+.btn-sm{width:auto;min-height:36px;padding:0 12px;font-size:14px;border-radius:10px;flex:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--field);font-size:14px;font-weight:600}
+.chip.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--field);border-radius:12px;padding:0 14px;min-height:48px;color:var(--muted)}
+.search input{flex:1;border:0;outline:0;background:transparent;min-width:0;font-size:16px;padding:12px 0;color:var(--fg)}
+input[type=text],input[type=search],input[type=date],input[type=tel],input[type=datetime-local],select,textarea{width:100%;min-height:48px;border:1px solid var(--field);border-radius:12px;background:#fff;padding:10px 12px;font-size:16px;outline:none}
+textarea{min-height:120px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--plum)}
+.field{display:grid;gap:6px;font-weight:600;font-size:14px}
+.field small{font-weight:400}
+.phone-in{display:flex;gap:8px;align-items:center}
+.phone-in span{font-weight:700;background:var(--pink);color:var(--plum);border-radius:12px;padding:0 12px;min-height:48px;display:grid;place-items:center}
+.phone-in input{flex:1}
+.check{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:500}
+.check input{width:20px;height:20px;accent-color:var(--plum);flex:none}
+.err{color:var(--red);font-weight:600;font-size:14px}
+.form{display:grid;gap:14px}
+.foot-note{font-size:13px;color:var(--muted)}
+
+/* Billing */
+.svc{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600}
+.svc.on{border-color:var(--plum);background:var(--pink)}
+.svc .grow{font-weight:600}
+.tick-box{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--field);display:grid;place-items:center;color:#fff;flex:none}
+.svc.on .tick-box{background:var(--plum);border-color:var(--plum)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--pink);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:44px;border-radius:9px;font-weight:700;text-align:center;color:var(--plum-deep)}
+.seg button.on{background:#fff;box-shadow:var(--shadow);color:var(--plum)}
+.total .line{display:flex;justify-content:space-between;padding:4px 0;color:var(--muted)}
+.total .line span:last-child{font-variant-numeric:tabular-nums}
+.total .line.big{color:var(--fg);font-size:22px;font-weight:800;border-top:1px dashed var(--field);margin-top:6px;padding-top:12px}
+
+/* Campaigns */
+.aud{display:grid;gap:8px}
+.aud-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600}
+.aud-btn span{color:var(--muted);font-size:14px;white-space:nowrap}
+.aud-btn.on{border-color:var(--plum);background:var(--pink)}
+.aud-btn.on span{color:var(--plum-deep)}
+.tpl-grid{display:grid;gap:10px}
+.tpl{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:14px;width:100%;min-height:72px}
+.tpl b{font-size:16px;display:block}
+.tpl small{display:block;margin-top:2px}
+.tpl-ic{width:44px;height:44px;border-radius:12px;background:var(--pink);color:var(--plum);display:grid;place-items:center;flex:none}
+.tpl > svg{color:var(--muted);flex:none}
+.switch{width:50px;height:30px;border-radius:999px;background:#E4D8DE;position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--green)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.twocol{display:grid;gap:16px}
+.preview-card{justify-items:center}
+.preview-card > h3{justify-self:start}
+.preview-card #campPreview{width:100%}
+
+/* Phone-style WhatsApp preview */
+.phone{width:100%;max-width:300px;background:#fff;border-radius:26px;border:8px solid #1f1f1f;overflow:hidden;box-shadow:var(--shadow);margin:0 auto}
+.phone-head{background:var(--wa-head);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.phone-head b{display:block;font-size:14px}
+.phone-head small{color:#cde8e3;font-size:12px}
+.chat{background:var(--chat);padding:14px 12px;min-height:170px;display:flex;flex-direction:column;justify-content:flex-end}
+.bubble{background:var(--bubble);border-radius:10px 2px 10px 10px;margin-left:auto;max-width:88%;padding:8px 10px 6px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;box-shadow:0 1px 1px rgba(0,0,0,.08);overflow-wrap:anywhere;color:#1d1d1d}
+.meta{display:flex;justify-content:flex-end;gap:4px;align-items:center;font-size:11px;color:#667;margin-top:4px}
+.ticks{color:var(--tick);letter-spacing:-3px;font-size:12px}
+.ticks.read{color:var(--read)}
+
+/* Appointments */
+.daystrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{display:grid;justify-items:center;padding:8px 0;border-radius:12px;background:#fff;box-shadow:var(--shadow);min-width:0;color:var(--muted)}
+.day b{font-size:17px;color:var(--fg)}
+.day small{font-size:10.5px;color:inherit}
+.day.on{background:var(--plum);color:#fff}
+.day.on b{color:#fff}
+.slots{padding:6px 14px}
+.slot{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.slot:last-child{border-bottom:0}
+.time{font-size:13px;color:var(--muted);font-weight:600;padding-top:14px}
+.booked{background:var(--pink);border-radius:12px;padding:10px 12px;min-height:52px;display:grid;width:100%}
+.booked b{color:var(--plum-deep)}
+.booked small{color:var(--plum)}
+.free{border:1.5px dashed var(--field);border-radius:12px;min-height:52px;padding:10px 12px;color:var(--muted);font-size:14px;width:100%}
+.profile{justify-items:center;text-align:center}
+.profile h2{margin:6px 0 0}
+
+/* Reports */
+.bars{display:flex;gap:6px;height:210px}
+.bcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.bval{font-size:11px;color:var(--muted);height:16px;white-space:nowrap}
+.bar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+.bar{width:100%;max-width:34px;background:var(--pink);border-radius:8px 8px 4px 4px;min-height:4px}
+.bar.today{background:var(--plum)}
+.blab{font-size:11px;color:var(--muted);text-align:center;height:32px;line-height:1.25;margin-top:6px}
+.hbar-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hbar-top span{font-size:13px;color:var(--muted);text-align:right}
+.track{height:10px;background:var(--pink);border-radius:999px;overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:var(--plum);border-radius:999px}
+.ringrow{display:flex;gap:16px;align-items:center}
+.ringrow p{font-size:15px}
+.ring{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;flex:none;position:relative}
+.ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#fff}
+.ring span{position:relative;font-weight:800;font-size:20px}
+
+/* Progress, toasts, modal */
+.progress{height:10px;background:var(--pink);border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--green);border-radius:999px;transition:width 1.6s ease}
+.overlay{position:fixed;inset:0;background:rgba(40,18,32,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;animation:fade .2s ease}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;align-content:start;animation:up .25s ease}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sh h3{font-size:18px}
+#toasts{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:8px;z-index:60;padding:0 16px;pointer-events:none}
+.toast{background:var(--green-deep);color:#fff;font-weight:600;padding:12px 16px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);max-width:100%;animation:up .25s ease;transition:opacity .25s,transform .25s;text-align:center}
+.toast.err{background:var(--red)}
+.toast.out{opacity:0;transform:translateY(6px)}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* Menu items */
+.side-label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:6px 0 0}
+.soon-btn{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--muted);font-weight:600;width:100%}
+.soon-btn span{margin-left:auto;font-size:11px;background:#EFE8ED;padding:3px 8px;border-radius:999px}
+.nav-item{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;font-weight:600;width:100%}
+.nav-item.on{background:var(--pink);color:var(--plum)}
+.nav-item:hover:not(.on){background:#F4EEF2}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 16px}
+.brand b{display:block}
+.brand small{display:block}
+.logout{margin-top:auto;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;font-weight:600;color:var(--plum);width:100%}
+
+/* Desktop: sidebar + content */
+@media (min-width:900px){
+  .shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+  .side{display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;padding:24px 16px;background:#fff;border-right:1px solid var(--line);overflow:auto}
+  .tabs{display:none}
+  .main{max-width:1040px;margin:0;width:100%;padding:12px 36px 48px}
+  .top{background:transparent;padding-block:16px 20px}
+  .avatar-btn{display:none}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .quick{grid-template-columns:repeat(3,minmax(0,200px))}
+  .content{gap:18px}
+  .tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .twocol{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}
+  .bars{height:240px}
+  .sheet{border-radius:18px;align-content:start}
+  .overlay{align-items:center}
+  #toasts{left:auto;right:24px;bottom:24px;justify-items:end;padding:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ============ 1. SETTINGS (edit here) ============ */
+const AGENCY_NAME = "Your Agency Name";          // footer: "Powered by ..."
+const TODAY = "2026-11-27";                      // the demo's "today"
+const SHOP = { name: "Glow Beauty Studio", owner: "Priya Sharma" };
+
+/* ============ 2. SAMPLE DATA (edit here) ============ */
+const SERVICES = [
+  { name: "Haircut", price: 400 },
+  { name: "Facial", price: 1200 },
+  { name: "Threading", price: 60 },
+  { name: "Manicure", price: 700 },
+  { name: "Bridal makeup", price: 8000 },
+  { name: "Hair spa", price: 1500 }
+];
+
+const TEMPLATES = [
+  { id: "festival", title: "Festival Offer", icon: "tag", desc: "Festive discount for everyone",
+    body: "Happy New Year, {name}! Enjoy 20% off all services at Glow Beauty Studio till 5 Jan. Book now!" },
+  { id: "birthday", title: "Birthday Wish", icon: "cake", desc: "A birthday note with a treat",
+    body: "Happy Birthday {name}! 🎂 Show this message for a free hair spa this week." },
+  { id: "miss", title: "We Miss You", icon: "heart", desc: "Bring back customers who have gone quiet",
+    body: "Hi {name}, it's been a while! Come back this week for 15% off." },
+  { id: "thanks", title: "Thank You", icon: "smile", desc: "Thank them after every visit",
+    body: "Hi {name}, thank you for visiting Glow Beauty Studio today 😊 We hope you loved your {service}. See you again soon!" },
+  { id: "review", title: "Review Request", icon: "star", desc: "Ask for a Google review",
+    body: "Hi {name}, thank you for visiting Glow Beauty Studio! Could you share a quick review? It helps us a lot 🙏" }
+];
+
+const FESTIVALS = ["New Year", "Diwali", "Christmas", "Holi", "Eid", "Raksha Bandhan"];
+const FILTERS = [["all", "All"], ["regulars", "Regulars"], ["new", "New"], ["inactive", "Not visited 30+ days"]];
+const AUDIENCES = [["all", "All customers"], ["regulars", "Regulars"], ["inactive", "Inactive 30+ days"]];
+const AUTO_LABEL = { thanks: "Thank-you after every visit", birthday: "Birthday wishes", review: "Review request after 1 day" };
+const SLOTS = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
+const SOON = ["Staff", "Stock", "Membership"];
+const TABS = [["home", "Home", "home"], ["customers", "Customers", "users"], ["bill", "Bill", "receipt"],
+  ["campaigns", "Campaigns", "megaphone"], ["appointments", "Appointments", "calendar"], ["reports", "Reports", "chart"]];
+const TITLES = { home: SHOP.name, customers: "Customers", bill: "New bill", campaigns: "Campaigns", appointments: "Appointments", reports: "Reports" };
+const DETAIL = ["profile", "campaign"];
+
+let CUSTOMERS = [
+  { id: 1, name: "Anjali Mehta", mobile: "98XXXXXX01", birthday: "12-02", visits: 12, spent: 18400, last: "2026-11-24", joined: "2025-06-10", consent: true,
+    notes: "Prefers Friday evenings. Sensitive skin, use mild products.",
+    history: [{ date: "2026-11-24", service: "Facial", amount: 1200 }, { date: "2026-11-22", service: "Manicure", amount: 700 },
+      { date: "2026-11-10", service: "Hair spa", amount: 1500 }, { date: "2026-10-21", service: "Manicure", amount: 700 }] },
+  { id: 2, name: "Sneha Patil", mobile: "98XXXXXX02", birthday: "03-15", visits: 3, spent: 4200, last: "2026-11-20", joined: "2026-09-02", consent: true,
+    notes: "Likes a quick haircut before weddings.",
+    history: [{ date: "2026-11-20", service: "Haircut", amount: 400 }, { date: "2026-10-05", service: "Facial", amount: 1200 }] },
+  { id: 3, name: "Ritu Verma", mobile: "98XXXXXX03", birthday: "11-29", visits: 8, spent: 9800, last: "2026-10-02", joined: "2025-01-14", consent: true,
+    notes: "Loves facials. Has not been in since October.",
+    history: [{ date: "2026-10-02", service: "Facial", amount: 1200 }, { date: "2026-09-14", service: "Threading", amount: 60 }] },
+  { id: 4, name: "Kavya Nair", mobile: "98XXXXXX04", birthday: "01-11", visits: 1, spent: 800, last: "2026-11-18", joined: "2026-11-18", consent: true,
+    notes: "First visit. Interested in a bridal package.",
+    history: [{ date: "2026-11-18", service: "Manicure + nail art", amount: 800 }] },
+  { id: 5, name: "Pooja Desai", mobile: "98XXXXXX05", birthday: "11-30", visits: 20, spent: 41500, last: "2026-11-25", joined: "2024-08-02", consent: true,
+    notes: "VIP. Books bridal packages for her family.",
+    history: [{ date: "2026-11-25", service: "Haircut", amount: 400 }, { date: "2026-11-12", service: "Hair spa", amount: 1500 },
+      { date: "2026-10-30", service: "Facial", amount: 1200 }] },
+  { id: 6, name: "Meera Joshi", mobile: "98XXXXXX06", birthday: "07-22", visits: 6, spent: 5400, last: "2026-11-11", joined: "2026-05-08", consent: true,
+    notes: "Allergic to nickel. Use steel tools only.",
+    history: [{ date: "2026-11-11", service: "Manicure", amount: 700 }, { date: "2026-10-08", service: "Threading", amount: 60 }] },
+  { id: 7, name: "Deepa Iyer", mobile: "98XXXXXX07", birthday: "09-05", visits: 4, spent: 2000, last: "2026-11-27", joined: "2026-10-03", consent: true,
+    notes: "Works nearby and comes on lunch breaks.",
+    history: [{ date: "2026-11-27", service: "Haircut", amount: 400 }, { date: "2026-11-02", service: "Threading", amount: 60 }] },
+  { id: 8, name: "Tanvi Shah", mobile: "98XXXXXX08", birthday: "02-14", visits: 2, spent: 2600, last: "2026-11-27", joined: "2026-11-03", consent: true,
+    notes: "Referred by Anjali Mehta.",
+    history: [{ date: "2026-11-27", service: "Facial", amount: 1200 }, { date: "2026-11-03", service: "Manicure", amount: 700 }] },
+  { id: 9, name: "Nisha Rao", mobile: "98XXXXXX09", birthday: "06-30", visits: 9, spent: 13500, last: "2026-11-27", joined: "2025-10-20", consent: true,
+    notes: "Monthly hair spa. Prefers the lavender oil.",
+    history: [{ date: "2026-11-27", service: "Hair spa", amount: 1500 }, { date: "2026-10-27", service: "Hair spa", amount: 1500 }] },
+  { id: 10, name: "Farah Khan", mobile: "98XXXXXX10", birthday: "12-08", visits: 5, spent: 6100, last: "2026-09-30", joined: "2025-12-01", consent: true,
+    notes: "Wants a gentle reminder before wedding season.",
+    history: [{ date: "2026-09-30", service: "Facial", amount: 1200 }] },
+  { id: 11, name: "Lakshmi Iyer", mobile: "98XXXXXX11", birthday: "04-19", visits: 15, spent: 22000, last: "2026-11-21", joined: "2024-11-02", consent: true,
+    notes: "Books bridal trials for her daughters.",
+    history: [{ date: "2026-11-21", service: "Hair spa", amount: 1500 }, { date: "2026-10-15", service: "Bridal makeup", amount: 8000 }] },
+  { id: 12, name: "Riya Kapoor", mobile: "98XXXXXX12", birthday: "10-03", visits: 2, spent: 2400, last: "2026-11-06", joined: "2026-08-15", consent: true,
+    notes: "Usually comes for threading on Saturdays.",
+    history: [{ date: "2026-11-06", service: "Threading", amount: 60 }, { date: "2026-08-15", service: "Haircut", amount: 400 }] },
+  { id: 13, name: "Aarti Singh", mobile: "98XXXXXX13", birthday: "08-27", visits: 7, spent: 8300, last: "2026-10-11", joined: "2025-07-09", consent: true,
+    notes: "Not seen since October. Try the We Miss You message.",
+    history: [{ date: "2026-10-11", service: "Facial", amount: 1200 }, { date: "2026-09-20", service: "Manicure", amount: 700 }] },
+  { id: 14, name: "Simran Gill", mobile: "98XXXXXX14", birthday: "05-09", visits: 10, spent: 11700, last: "2026-11-14", joined: "2025-03-21", consent: true,
+    notes: "Likes the 10 am slot.",
+    history: [{ date: "2026-11-14", service: "Haircut", amount: 400 }, { date: "2026-10-31", service: "Facial", amount: 1200 }] }
+];
+
+let APPTS = [
+  { id: 1, date: TODAY, time: "10:00", name: "Simran Gill", service: "Haircut" },
+  { id: 2, date: TODAY, time: "11:00", name: "Meera Joshi", service: "Facial" },
+  { id: 3, date: TODAY, time: "13:00", name: "Lakshmi Iyer", service: "Bridal makeup" },
+  { id: 4, date: TODAY, time: "15:00", name: "Riya Kapoor", service: "Threading" },
+  { id: 5, date: TODAY, time: "17:00", name: "Nisha Rao", service: "Hair spa" },
+  { id: 6, date: "2026-11-28", time: "10:00", name: "Aarti Singh", service: "Facial" },
+  { id: 7, date: "2026-11-28", time: "16:00", name: "Sneha Patil", service: "Manicure" },
+  { id: 8, date: "2026-11-30", time: "12:00", name: "Pooja Desai", service: "Hair spa" }
+];
+
+/* ============ 3. APP STATE ============ */
+let nextId = 100;
+const state = {
+  loggedIn: false, screen: "home", customerId: null, backTo: "customers",
+  custQuery: "", custFilter: "all",
+  bill: { customerId: null, query: "", services: [], discount: 0, payment: "UPI" },
+  camp: { tid: "festival", msg: "", festival: "New Year", audience: "all" },
+  auto: { thanks: false, birthday: true, review: false },
+  apptDay: TODAY, messagesSent: 128, wished: {}
+};
+
+/* ============ 4. HELPERS ============ */
+const $ = s => document.querySelector(s);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const initials = n => n.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const firstName = n => n.split(" ")[0];
+const byId = id => CUSTOMERS.find(c => c.id === Number(id));
+const allVisits = () => CUSTOMERS.flatMap(c => c.history.map(h => ({ ...h, cid: c.id, name: c.name })));
+const sum = (arr, f) => arr.reduce((t, x) => t + f(x), 0);
+const stat = (label, value) => `<div class="stat"><small>${label}</small><b>${value}</b></div>`;
+
+function parseISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function toISO(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function addDays(iso, n) { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); }
+function diffDays(a, b) { return Math.round((parseISO(b) - parseISO(a)) / 86400000); }
+function fmt(iso) { const d = parseISO(iso); return String(d.getDate()).padStart(2, "0") + " " + MON[d.getMonth()]; }
+function fmtLong(iso) { const d = parseISO(iso); return DAYS[d.getDay()] + ", " + fmt(iso) + " " + d.getFullYear(); }
+function fmtBday(md) { const [m, d] = md.split("-").map(Number); return String(d).padStart(2, "0") + " " + MON[m - 1]; }
+function fmtTime(hm) { const [h, m] = hm.split(":").map(Number); const h12 = ((h + 11) % 12) + 1; return h12 + ":" + String(m).padStart(2, "0") + (h >= 12 ? " PM" : " AM"); }
+
+function inFilter(c, f) {
+  if (f === "regulars") return c.visits >= 8;
+  if (f === "new") return diffDays(c.joined, TODAY) <= 60;
+  if (f === "inactive") return !c.last || diffDays(c.last, TODAY) >= 30;
+  return true;
+}
+function audienceList(key) { return CUSTOMERS.filter(c => c.consent && inFilter(c, key)); }
+function visibleCustomers() {
+  const q = state.custQuery.trim().toLowerCase();
+  return CUSTOMERS
+    .filter(c => inFilter(c, state.custFilter) && (!q || c.name.toLowerCase().includes(q) || c.mobile.includes(q)))
+    .sort((a, b) => (b.last || b.joined).localeCompare(a.last || a.joined));
+}
+function upcomingBirthdays(days) {
+  return CUSTOMERS.filter(c => c.birthday)
+    .map(c => ({ c, d: diffDays(TODAY, "2026-" + c.birthday) }))
+    .filter(x => x.d >= 0 && x.d <= days)
+    .sort((a, b) => a.d - b.d);
+}
+function billTotals() {
+  const sub = sum(SERVICES.filter(s => state.bill.services.includes(s.name)), s => s.price);
+  const disc = Math.round(sub * state.bill.discount / 100);
+  return { sub, disc, total: sub - disc };
+}
+function timeOptions(date, preferred) {
+  const free = SLOTS.filter(s => !APPTS.some(a => a.date === date && a.time === s));
+  if (!free.length) return `<option value="">No free slots</option>`;
+  return free.map(s => `<option value="${s}" ${s === preferred ? "selected" : ""}>${fmtTime(s)}</option>`).join("");
+}
+
+/* ============ 5. ICONS ============ */
+const P = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4.1a4 4 0 0 1 0 7.8"/><path d="M22 21c0-3.2-2-5.9-5-6.7"/>',
+  receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  chev: '<path d="m9 18 6-6-6-6"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  cake: '<path d="M4 21v-8h16v8"/><path d="M4 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/><path d="M8 13V9M12 13V9M16 13V9"/><path d="M12 6v3"/>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'
+};
+const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
+
+/* ============ 6. SCREENS ============ */
+function loginHTML() {
+  return `
+  <main class="login">
+    <form class="login-card" data-form="login">
+      <div class="logo">GB</div>
+      <h1>${SHOP.name}</h1>
+      <p class="muted">Owner login</p>
+      <label class="field">Mobile number
+        <span class="phone-in"><span>+91</span><input id="loginPhone" type="tel" inputmode="tel" placeholder="98XXXXXX01" autocomplete="tel"></span>
+      </label>
+      <button class="btn btn-primary" type="submit">Get OTP</button>
+      <p class="foot-note">Demo only. Any number works.</p>
+    </form>
+    <p class="powered">Powered by ${AGENCY_NAME}</p>
+  </main>`;
+}
+
+function homeHTML() {
+  const visits = allVisits();
+  const todays = visits.filter(v => v.date === TODAY);
+  const income = sum(todays, v => v.amount);
+  const newMonth = CUSTOMERS.filter(c => c.joined.startsWith("2026-11")).length;
+  const bdays = upcomingBirthdays(7);
+  const recent = visits.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  return `
+  <section class="hello">
+    <h1>Good evening, Priya</h1>
+    <p class="muted">${fmtLong(TODAY)}</p>
+  </section>
+  <section class="stats">
+    ${stat("Today's visits", todays.length)}
+    ${stat("Today's income", money(income))}
+    ${stat("New customers this month", newMonth)}
+    ${stat("Messages sent", state.messagesSent)}
+  </section>
+  <section class="quick">
+    <button class="qbtn" data-act="addCustomer">${ic("plus", 22)}<span>Add Customer</span></button>
+    <button class="qbtn alt" data-act="newBill">${ic("receipt", 22)}<span>New Bill</span></button>
+    <button class="qbtn alt" data-act="campOpen" data-id="festival">${ic("megaphone", 22)}<span>Send Offer</span></button>
+  </section>
+  <h2>Birthdays this week</h2>
+  <div class="card">
+    ${bdays.length ? bdays.map(({ c, d }) => `
+      <div class="row">
+        <span class="av">${initials(c.name)}</span>
+        <span class="grow"><b>${esc(c.name)}</b><small>${fmtBday(c.birthday)} · ${d === 0 ? "Today" : d === 1 ? "Tomorrow" : "in " + d + " days"}</small></span>
+        ${state.wished[c.id]
+          ? `<button class="btn btn-ghost btn-sm" data-act="wishDone">Sent ✓</button>`
+          : `<button class="btn btn-wa btn-sm" data-act="wish" data-id="${c.id}">Send wishes</button>`}
+      </div>`).join("") : `<p class="muted">No birthdays this week.</p>`}
+  </div>
+  <h2>Recent visits</h2>
+  <div class="card">
+    ${recent.map(v => `
+      <button class="row" data-act="openCustomer" data-id="${v.cid}" data-from="home">
+        <span class="grow"><b>${esc(v.name)}</b><small>${esc(v.service)} · ${fmt(v.date)}</small></span>
+        <span class="num">${money(v.amount)}</span>
+      </button>`).join("")}
+  </div>`;
+}
+
+function custHTML() {
+  return `
+  <div class="search">${ic("search", 18)}<input id="custQ" type="search" placeholder="Search name or number" value="${esc(state.custQuery)}" autocomplete="off"></div>
+  <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip ${state.custFilter === k ? "on" : ""}" data-act="custFilter" data-v="${k}">${l}</button>`).join("")}</div>
+  <div class="card" id="custList"></div>
+  <button class="btn btn-primary" data-act="addCustomer">${ic("plus", 18)} Add customer</button>`;
+}
+function renderCustList() {
+  const el = $("#custList");
+  if (!el) return;
+  const list = visibleCustomers();
+  el.innerHTML = list.length ? list.map(c => `
+    <button class="row" data-act="openCustomer" data-id="${c.id}" data-from="customers">
+      <span class="av">${initials(c.name)}</span>
+      <span class="grow"><b>${esc(c.name)}</b><small>${c.mobile} · Last visit ${c.last ? fmt(c.last) : "never"}</small></span>
+      <span class="num">${money(c.spent)}</span>
+    </button>`).join("")
+    : `<p class="muted center">No customers match. Try another search.</p>`;
+}
+
+function profileHTML(c) {
+  if (!c) return `<p>Customer not found.</p>`;
+  const hist = [...c.history].sort((a, b) => b.date.localeCompare(a.date));
+  return `
+  <section class="card profile">
+    <span class="av xl">${initials(c.name)}</span>
+    <h2>${esc(c.name)}</h2>
+    <p class="muted">${c.mobile}</p>
+    ${c.birthday ? `<p class="small muted">Birthday ${fmtBday(c.birthday)}</p>` : ""}
+  </section>
+  <section class="stats three">
+    ${stat("Visits", c.visits)}${stat("Total spent", money(c.spent))}${stat("Last visit", c.last ? fmt(c.last) : "–")}
+  </section>
+  <div class="actions">
+    <button class="btn btn-wa" data-act="waSheet" data-id="${c.id}">${ic("send", 18)} Send WhatsApp</button>
+    <button class="btn btn-primary" data-act="newBill" data-id="${c.id}">${ic("receipt", 18)} New bill</button>
+  </div>
+  <h2>Notes</h2>
+  <div class="card"><p>${esc(c.notes || "No notes yet.")}</p></div>
+  <h2>Visit history</h2>
+  <div class="card">
+    ${hist.length ? hist.map(h => `
+      <div class="row"><span class="grow"><b>${esc(h.service)}</b><small>${fmt(h.date)}</small></span><span class="num">${money(h.amount)}</span></div>`).join("")
+      : `<p class="muted">No visits yet.</p>`}
+  </div>`;
+}
+
+function billHTML() {
+  const b = state.bill;
+  const c = byId(b.customerId);
+  const t = billTotals();
+  return `
+  <div class="card">
+    <h3>1. Customer</h3>
+    ${c
+      ? `<div class="picked"><span class="av">${initials(c.name)}</span><span class="grow"><b>${esc(c.name)}</b><small>${c.mobile}</small></span><button class="btn btn-ghost btn-sm" data-act="billClear">Change</button></div>`
+      : `<div class="search">${ic("search", 18)}<input id="billQ" type="search" placeholder="Type a name or number" value="${esc(b.query)}" autocomplete="off"></div><div id="billRes"></div>`}
+  </div>
+  <div class="card">
+    <h3>2. Services</h3>
+    ${SERVICES.map(s => {
+      const on = b.services.includes(s.name);
+      return `<button class="svc ${on ? "on" : ""}" data-act="svc" data-v="${esc(s.name)}" aria-pressed="${on}">
+        <span class="tick-box">${on ? ic("check", 16) : ""}</span><span class="grow">${s.name}</span><span class="num">${money(s.price)}</span></button>`;
+    }).join("")}
+  </div>
+  <div class="card">
+    <h3>3. Discount</h3>
+    <div class="chips">${[0, 5, 10, 15, 20].map(p => `<button class="chip ${b.discount === p ? "on" : ""}" data-act="disc" data-v="${p}">${p === 0 ? "None" : p + "%"}</button>`).join("")}</div>
+  </div>
+  <div class="card">
+    <h3>4. Payment</h3>
+    <div class="seg">${["Cash", "UPI", "Card"].map(m => `<button class="${b.payment === m ? "on" : ""}" data-act="pay" data-v="${m}" aria-pressed="${b.payment === m}">${m}</button>`).join("")}</div>
+  </div>
+  <div class="card total">
+    <div class="line"><span>Services</span><span>${money(t.sub)}</span></div>
+    <div class="line"><span>Discount${b.discount ? " (" + b.discount + "%)" : ""}</span><span>− ${money(t.disc)}</span></div>
+    <div class="line big"><span>Total</span><span>${money(t.total)}</span></div>
+  </div>
+  <button class="btn btn-primary" data-act="saveBill">${ic("send", 18)} Save and send thank-you</button>`;
+}
+function renderBillRes() {
+  const el = $("#billRes");
+  if (!el) return;
+  const q = state.bill.query.trim().toLowerCase();
+  if (!q) { el.innerHTML = ""; return; }
+  const m = CUSTOMERS.filter(c => c.name.toLowerCase().includes(q) || c.mobile.includes(q)).slice(0, 5);
+  el.innerHTML = m.length ? m.map(c => `
+    <button class="row" data-act="billPick" data-id="${c.id}">
+      <span class="av">${initials(c.name)}</span>
+      <span class="grow"><b>${esc(c.name)}</b><small>${c.mobile}</small></span>
+    </button>`).join("")
+    : `<p class="muted">No match. Try Add customer on Home first.</p>`;
+}
+
+function campsHTML() {
+  return `
+  <p class="muted">Send WhatsApp messages to your customers. Tap a template to start.</p>
+  <div class="tpl-grid">
+    ${TEMPLATES.map(t => `
+      <button class="tpl" data-act="campOpen" data-id="${t.id}">
+        <span class="tpl-ic">${ic(t.icon, 22)}</span>
+        <span class="grow"><b>${t.title}</b><small>${t.desc}</small></span>
+        ${ic("chev", 18)}
+      </button>`).join("")}
+  </div>
+  <h2>Automations</h2>
+  <div class="card">
+    ${autoRow("thanks", "Thank-you after every visit", "Sent as soon as a bill is saved")}
+    ${autoRow("birthday", "Birthday wishes", "Sent on the customer's birthday")}
+    ${autoRow("review", "Review request after 1 day", "Asks for a Google review")}
+  </div>`;
+}
+function autoRow(k, title, desc) {
+  const on = state.auto[k];
+  return `<div class="row">
+    <span class="grow"><b>${title}</b><small>${desc}</small></span>
+    <button class="switch" role="switch" aria-checked="${on}" aria-label="${title}" data-act="auto" data-v="${k}"></button>
+  </div>`;
+}
+
+function campHTML() {
+  const t = TEMPLATES.find(x => x.id === state.camp.tid);
+  const list = audienceList(state.camp.audience);
+  return `
+  <div class="twocol">
+    <div class="card">
+      <div class="field"><label for="festSel">Festival</label>
+        <select id="festSel">${FESTIVALS.map(f => `<option ${f === state.camp.festival ? "selected" : ""}>${f}</option>`).join("")}</select>
+      </div>
+      <div class="field"><label for="campMsg">Message · ${t.title}</label>
+        <textarea id="campMsg" rows="6">${esc(state.camp.msg)}</textarea>
+        <small>Use {name} for the customer's first name.</small>
+      </div>
+      <h3>Send to</h3>
+      <div class="aud">
+        ${AUDIENCES.map(([k, l]) => `<button class="aud-btn ${state.camp.audience === k ? "on" : ""}" data-act="campAud" data-v="${k}" aria-pressed="${state.camp.audience === k}"><b>${l}</b><span>${audienceList(k).length} customers</span></button>`).join("")}
+      </div>
+      <p class="small muted">Will go to <b>${list.length}</b> customer${list.length === 1 ? "" : "s"} who agreed to WhatsApp messages.</p>
+      <div class="actions">
+        <button class="btn btn-wa" data-act="campSend">${ic("send", 18)} Send now</button>
+        <button class="btn btn-outline" data-act="campSchedule">${ic("clock", 18)} Schedule</button>
+      </div>
+    </div>
+    <div class="card preview-card">
+      <h3>Preview</h3>
+      <div id="campPreview">${campPreviewHTML()}</div>
+    </div>
+  </div>`;
+}
+function campPreviewHTML() {
+  const list = audienceList(state.camp.audience);
+  const who = list[0] || CUSTOMERS[0];
+  const msg = state.camp.msg.replace(/\{name\}/g, firstName(who.name)).replace(/\{service\}/g, "Facial");
+  return phoneHTML(who.name, esc(msg), "10:30");
+}
+
+function apptHTML() {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(TODAY, i));
+  const sel = state.apptDay;
+  const booked = APPTS.filter(a => a.date === sel);
+  return `
+  <div class="daystrip">
+    ${days.map(d => { const dd = parseISO(d); return `
+      <button class="day ${d === sel ? "on" : ""}" data-act="apptDay" data-v="${d}">
+        <small>${DAYS[dd.getDay()]}</small><b>${String(dd.getDate()).padStart(2, "0")}</b><small>${MON[dd.getMonth()]}</small>
+      </button>`; }).join("")}
+  </div>
+  <p class="muted">${fmtLong(sel)} · ${booked.length} booked</p>
+  <button class="btn btn-primary" data-act="apptAdd" data-v="${sel}">${ic("plus", 18)} Add appointment</button>
+  <div class="card slots">
+    ${SLOTS.map(s => {
+      const a = booked.find(x => x.time === s);
+      return `<div class="slot"><span class="time">${fmtTime(s)}</span>${a
+        ? `<button class="booked" data-act="apptInfo" data-id="${a.id}"><b>${esc(a.name)}</b><small>${esc(a.service)}</small></button>`
+        : `<button class="free" data-act="apptAdd" data-v="${sel}" data-time="${s}">Free · tap to book</button>`}</div>`;
+    }).join("")}
+  </div>`;
+}
+
+function reportsHTML() {
+  const days = [-6, -5, -4, -3, -2, -1, 0].map(i => addDays(TODAY, i));
+  const visits = allVisits();
+  const perDay = days.map(d => ({ d, v: sum(visits.filter(x => x.date === d), x => x.amount) }));
+  const max = Math.max(1, ...perDay.map(x => x.v));
+  const week = visits.filter(x => days.includes(x.date));
+  const weekIncome = sum(week, x => x.amount);
+  const avg = week.length ? Math.round(weekIncome / week.length) : 0;
+
+  const tally = {};
+  visits.forEach(v => v.service.split(/ & |, /).forEach(raw => {
+    const name = raw.trim();
+    const price = SERVICES.find(s => s.name === name);
+    tally[name] = tally[name] || { n: 0, amt: 0 };
+    tally[name].n += 1;
+    tally[name].amt += price ? price.price : 0;
+  }));
+  const top = Object.entries(tally).sort((a, b) => b[1].n - a[1].n || b[1].amt - a[1].amt).slice(0, 5);
+  const maxN = Math.max(1, ...top.map(([, x]) => x.n));
+
+  const repeat = CUSTOMERS.filter(c => c.visits >= 2).length;
+  const pct = Math.round(repeat / CUSTOMERS.length * 100);
+
+  return `
+  <section class="stats three">
+    ${stat("Income, 7 days", money(weekIncome))}${stat("Visits, 7 days", week.length)}${stat("Average bill", money(avg))}
+  </section>
+  <h2>Income, last 7 days</h2>
+  <div class="card">
+    <div class="bars">
+      ${perDay.map(({ d, v }) => { const dd = parseISO(d); return `
+        <div class="bcol">
+          <span class="bval">${v ? money(v) : ""}</span>
+          <div class="bar-wrap"><div class="bar ${d === TODAY ? "today" : ""}" style="height:${Math.max(4, v / max * 100)}%"></div></div>
+          <span class="blab">${DAYS[dd.getDay()]}<br>${String(dd.getDate()).padStart(2, "0")}</span>
+        </div>`; }).join("")}
+    </div>
+  </div>
+  <h2>Top 5 services</h2>
+  <div class="card">
+    ${top.length ? top.map(([name, x]) => `
+      <div>
+        <div class="hbar-top"><b>${esc(name)}</b><span>${x.n} visit${x.n === 1 ? "" : "s"}${x.amt ? " · " + money(x.amt) : ""}</span></div>
+        <div class="track"><i style="width:${x.n / maxN * 100}%"></i></div>
+      </div>`).join("") : `<p class="muted">No visits yet.</p>`}
+  </div>
+  <h2>Repeat customers</h2>
+  <div class="card ringrow">
+    <div class="ring" style="background:conic-gradient(var(--plum) ${pct}%, var(--pink) 0)"><span>${pct}%</span></div>
+    <p>${repeat} of ${CUSTOMERS.length} customers have come back for a second visit.</p>
+  </div>`;
+}
+
+function screenHTML() {
+  switch (state.screen) {
+    case "home": return homeHTML();
+    case "customers": return custHTML();
+    case "profile": return profileHTML(byId(state.customerId));
+    case "bill": return billHTML();
+    case "campaigns": return campsHTML();
+    case "campaign": return campHTML();
+    case "appointments": return apptHTML();
+    case "reports": return reportsHTML();
+  }
+  return "";
+}
+
+function headerTitle() {
+  if (state.screen === "profile") { const c = byId(state.customerId); return c ? c.name : "Customer"; }
+  if (state.screen === "campaign") return TEMPLATES.find(x => x.id === state.camp.tid).title;
+  return TITLES[state.screen];
+}
+const activeTop = () => state.screen === "profile" ? "customers" : state.screen === "campaign" ? "campaigns" : state.screen;
+const tabBtn = ([k, l, i]) => `<button class="tab ${activeTop() === k ? "on" : ""}" data-act="go" data-v="${k}" ${activeTop() === k ? 'aria-current="page"' : ""}>${ic(i, 22)}<span>${l}</span></button>`;
+const navBtn = ([k, l, i]) => `<button class="nav-item ${activeTop() === k ? "on" : ""}" data-act="go" data-v="${k}" ${activeTop() === k ? 'aria-current="page"' : ""}>${ic(i, 20)}<span>${l}</span></button>`;
+const soonBtn = s => `<button class="soon-btn" data-act="soon" data-v="${s}">${ic("lock", 16)} ${s}<span>Coming soon</span></button>`;
+
+function render() {
+  const app = $("#app");
+  if (!state.loggedIn) { app.innerHTML = loginHTML(); return; }
+  const back = DETAIL.includes(state.screen);
+  app.innerHTML = `
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><span class="logo sm">GB</span><div><b>${SHOP.name}</b><small>${SHOP.owner}</small></div></div>
+      ${TABS.map(navBtn).join("")}
+      <p class="side-label">More</p>
+      ${SOON.map(soonBtn).join("")}
+      <button class="logout" data-act="logout">${ic("logout", 18)} Log out</button>
+      <p class="powered">Powered by ${AGENCY_NAME}</p>
+    </aside>
+    <main class="main">
+      <header class="top">
+        ${back ? `<button class="icon" data-act="back" aria-label="Back">${ic("back", 22)}</button>` : ""}
+        <h1 class="title">${esc(headerTitle())}</h1>
+        <button class="avatar-btn" data-act="menu" aria-label="Open menu">${initials(SHOP.owner)}</button>
+      </header>
+      <div class="content">${screenHTML()}</div>
+      <p class="powered">Powered by ${AGENCY_NAME}</p>
+    </main>
+    <nav class="tabs" aria-label="Main">${TABS.map(tabBtn).join("")}</nav>
+  </div>`;
+  if (state.screen === "customers") renderCustList();
+  if (state.screen === "bill") renderBillRes();
+}
+
+function go(screen) {
+  state.screen = screen;
+  window.scrollTo(0, 0);
+  render();
+}
+
+/* ============ 7. MODALS, TOASTS, SENDING ============ */
+function toast(msg, kind = "ok") {
+  const t = document.createElement("div");
+  t.className = "toast" + (kind === "err" ? " err" : "");
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 260); }, 2600);
+}
+function openModal(html, opts = {}) {
+  $("#modal").innerHTML = `<div class="overlay" data-act="closeModal" ${opts.static ? "data-static" : ""}>
+    <div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+}
+function closeModal() { $("#modal").innerHTML = ""; }
+
+// Simulated WhatsApp send: progress bar, then a green toast. Nothing leaves the device.
+function runSend(count, doneText, after) {
+  openModal(`<div class="center"><b>Sending…</b><div class="progress" style="margin-top:12px"><i id="sendBar"></i></div>
+    <p class="muted small" style="margin-top:10px">Please keep this screen open.</p></div>`, { static: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => { const b = $("#sendBar"); if (b) b.style.width = "100%"; }));
+  setTimeout(() => {
+    closeModal();
+    state.messagesSent += count;
+    toast(doneText);
+    if (after) after();
+    render();
+  }, 1700);
+}
+
+function phoneHTML(who, escapedText, time, tickId = "") {
+  return `
+  <div class="phone">
+    <div class="phone-head">${ic("phone", 20)}<div><b>${esc(SHOP.name)}</b><small>to ${esc(who)}</small></div></div>
+    <div class="chat"><div class="bubble">${escapedText}<div class="meta">${time} <span class="ticks" ${tickId ? `id="${tickId}"` : ""}>✓</span></div></div></div>
+  </div>`;
+}
+
+function openPreview(c, text, total, payment) {
+  const time = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  openModal(`
+    <div class="sh"><h3>WhatsApp preview</h3><button class="icon" data-act="closeModal" aria-label="Close">${ic("x", 20)}</button></div>
+    ${phoneHTML(c.name, esc(text), time, "pvTicks")}
+    <div class="progress"><i id="pvBar"></i></div>
+    <p class="center muted small" id="pvStatus">Sending to ${esc(firstName(c.name))}…</p>
+    <button class="btn btn-primary" id="pvDone" data-act="billDone" disabled>Done</button>`);
+  requestAnimationFrame(() => requestAnimationFrame(() => { const b = $("#pvBar"); if (b) b.style.width = "100%"; }));
+  const auto = state.auto.thanks;
+  setTimeout(() => {
+    const ticks = $("#pvTicks");
+    if (ticks) { ticks.classList.add("read"); ticks.textContent = "✓✓"; }
+    const st = $("#pvStatus");
+    if (st) st.textContent = (auto ? "Sent automatically" : "Delivered") + " · Paid by " + payment + " · " + money(total);
+    const d = $("#pvDone");
+    if (d) d.disabled = false;
+    toast(auto ? `Bill saved. Thank-you sent automatically to ${firstName(c.name)}` : `Bill saved. Thank-you sent to ${firstName(c.name)}`);
+  }, 1600);
+}
+
+function waSheet(cid, tid = "thanks") {
+  const c = byId(cid);
+  const t = TEMPLATES.find(x => x.id === tid);
+  const service = c.history[0] ? c.history[0].service : "visit";
+  const text = t.body.replace("{name}", firstName(c.name)).replace("{service}", service);
+  openModal(`
+    <div class="sh"><h3>Send to ${esc(c.name)}</h3><button class="icon" data-act="closeModal" aria-label="Close">${ic("x", 20)}</button></div>
+    <div class="chips">${["thanks", "miss", "birthday"].map(id => {
+      const x = TEMPLATES.find(y => y.id === id);
+      return `<button class="chip ${id === tid ? "on" : ""}" data-act="waTpl" data-id="${c.id}" data-v="${id}">${x.title}</button>`;
+    }).join("")}</div>
+    ${phoneHTML(c.name, esc(text), "now")}
+    <button class="btn btn-wa" data-act="waSend" data-id="${c.id}">${ic("send", 18)} Send message</button>`);
+}
+
+function openAddCustomer() {
+  openModal(`
+    <div class="sh"><h3>Add customer</h3><button class="icon" data-act="closeModal" aria-label="Close">${ic("x", 20)}</button></div>
+    <div class="form">
+      <label class="field">Name<input id="fName" type="text" placeholder="e.g. Kavya Nair" autocomplete="off"></label>
+      <label class="field">Mobile number<input id="fMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number"></label>
+      <label class="field">Birthday <small>(optional)</small><input id="fBday" type="date"></label>
+      <label class="field">Anniversary <small>(optional)</small><input id="fAnn" type="date"></label>
+      <label class="field">Notes<textarea id="fNotes" rows="2" placeholder="e.g. Likes evening slots"></textarea></label>
+      <label class="check"><input id="fConsent" type="checkbox" checked> Customer agrees to receive WhatsApp messages</label>
+      <p class="err" id="fErr" hidden></p>
+      <button class="btn btn-primary" data-act="saveCustomer">Save customer</button>
+    </div>`);
+}
+function saveCustomer() {
+  const name = $("#fName").value.trim();
+  const mobile = $("#fMobile").value.replace(/\D/g, "");
+  const bd = $("#fBday").value;
+  const an = $("#fAnn").value;
+  const showErr = msg => { const e = $("#fErr"); e.textContent = msg; e.hidden = false; };
+  if (!name) return showErr("Please enter the customer's name.");
+  if (mobile.length < 10) return showErr("Enter a 10-digit mobile number.");
+  CUSTOMERS.push({
+    id: ++nextId, name, mobile,
+    birthday: bd ? bd.slice(5) : null, anniversary: an ? an.slice(5) : null,
+    visits: 0, spent: 0, last: null, joined: TODAY, consent: $("#fConsent").checked,
+    notes: $("#fNotes").value.trim() || "No notes yet.", history: []
+  });
+  closeModal();
+  toast(`Customer added: ${name}`);
+  render();
+}
+
+function openSchedule() {
+  const n = audienceList(state.camp.audience).length;
+  openModal(`
+    <div class="sh"><h3>Schedule message</h3><button class="icon" data-act="closeModal" aria-label="Close">${ic("x", 20)}</button></div>
+    <label class="field">Send on<input id="schedAt" type="datetime-local" value="2026-11-28T10:00"></label>
+    <p class="muted small">Goes to ${n} customer${n === 1 ? "" : "s"} at that time.</p>
+    <button class="btn btn-primary" data-act="schedSave">Schedule</button>`);
+}
+function schedSave() {
+  const v = $("#schedAt").value;
+  if (!v || !v.includes("T")) return toast("Pick a date and time", "err");
+  const [d, t] = v.split("T");
+  closeModal();
+  toast(`Scheduled for ${fmt(d)} at ${fmtTime(t.slice(0, 5))}`);
+}
+
+function apptModal(date, time) {
+  openModal(`
+    <div class="sh"><h3>Add appointment</h3><button class="icon" data-act="closeModal" aria-label="Close">${ic("x", 20)}</button></div>
+    <div class="form">
+      <label class="field">Customer<select id="aCust">${CUSTOMERS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
+      <label class="field">Service<select id="aSvc">${SERVICES.map(s => `<option>${s.name}</option>`).join("")}</select></label>
+      <label class="field">Date<input id="aDate" type="date" min="${TODAY}" value="${date}"></label>
+      <label class="field">Time<select id="aTime">${timeOptions(date, time)}</select></label>
+      <button class="btn btn-primary" data-act="apptSave">Book appointment</button>
+    </div>`);
+}
+function apptSave() {
+  const cust = byId($("#aCust").value);
+  const svc = $("#aSvc").value;
+  const date = $("#aDate").value;
+  const time = $("#aTime").value;
+  if (!date) return toast("Pick a date", "err");
+  if (!time) return toast("No free slots on that day", "err");
+  APPTS.push({ id: ++nextId, date, time, name: cust.name, service: svc });
+  state.apptDay = date;
+  closeModal();
+  toast(`Booked ${firstName(cust.name)} at ${fmtTime(time)}`);
+  render();
+}
+
+function openMenu() {
+  openModal(`
+    <div class="sh"><div><h3>${SHOP.name}</h3><small>${SHOP.owner}</small></div><button class="icon" data-act="closeModal" aria-label="Close">${ic("x", 20)}</button></div>
+    <p class="side-label">More</p>
+    ${SOON.map(soonBtn).join("")}
+    <button class="btn btn-outline" data-act="logout">${ic("logout", 18)} Log out</button>
+    <p class="powered">Powered by ${AGENCY_NAME}</p>`);
+}
+
+function login() {
+  state.loggedIn = true;
+  state.screen = "home";
+  toast("OTP sent. Demo: you're in.");
+  render();
+}
+
+/* ============ 8. ACTIONS ============ */
+const ACT = {
+  go: d => go(d.v),
+  back: () => go(state.screen === "campaign" ? "campaigns" : state.backTo),
+  openCustomer: d => { state.customerId = Number(d.id); state.backTo = d.from || "customers"; go("profile"); },
+  custFilter: d => { state.custFilter = d.v; render(); },
+  addCustomer: () => openAddCustomer(),
+  saveCustomer: () => saveCustomer(),
+  newBill: d => {
+    state.bill = { customerId: d.id ? Number(d.id) : null, query: "", services: [], discount: 0, payment: state.bill.payment };
+    go("bill");
+  },
+  billPick: d => { state.bill.customerId = Number(d.id); state.bill.query = ""; render(); },
+  billClear: () => { state.bill.customerId = null; render(); },
+  svc: d => {
+    const i = state.bill.services.indexOf(d.v);
+    if (i >= 0) state.bill.services.splice(i, 1); else state.bill.services.push(d.v);
+    render();
+  },
+  disc: d => { state.bill.discount = Number(d.v); render(); },
+  pay: d => { state.bill.payment = d.v; render(); },
+  saveBill: () => {
+    const b = state.bill;
+    const c = byId(b.customerId);
+    if (!c) return toast("Pick a customer first", "err");
+    if (!b.services.length) return toast("Tick at least one service", "err");
+    const t = billTotals();
+    const names = b.services.join(" & ");
+    const text = TEMPLATES.find(x => x.id === "thanks").body.replace("{name}", firstName(c.name)).replace("{service}", names);
+    c.visits += 1;
+    c.spent += t.total;
+    c.last = TODAY;
+    c.history.unshift({ date: TODAY, service: names, amount: t.total });
+    const payment = b.payment;
+    state.bill = { customerId: null, query: "", services: [], discount: 0, payment };
+    render();
+    openPreview(c, text, t.total, payment);
+  },
+  billDone: () => { closeModal(); go("home"); },
+  wish: d => {
+    const c = byId(d.id);
+    runSend(1, `Birthday wish sent to ${firstName(c.name)}`, () => { state.wished[c.id] = true; });
+  },
+  wishDone: () => toast("Birthday wish already sent"),
+  waSheet: d => waSheet(d.id, "thanks"),
+  waTpl: d => waSheet(d.id, d.v),
+  waSend: d => { const c = byId(d.id); runSend(1, `Sent to ${firstName(c.name)}`); },
+  campOpen: d => {
+    const t = TEMPLATES.find(x => x.id === d.id) || TEMPLATES[0];
+    state.camp = { tid: t.id, msg: t.body, festival: "New Year", audience: "all" };
+    go("campaign");
+  },
+  campAud: d => { state.camp.audience = d.v; render(); },
+  campSend: () => {
+    const n = audienceList(state.camp.audience).length;
+    if (!state.camp.msg.trim()) return toast("Write a message first", "err");
+    if (!n) return toast("No customers in this group", "err");
+    runSend(n, `Sent to ${n} customer${n === 1 ? "" : "s"}`);
+  },
+  campSchedule: () => openSchedule(),
+  schedSave: () => schedSave(),
+  auto: d => {
+    state.auto[d.v] = !state.auto[d.v];
+    toast(`${AUTO_LABEL[d.v]}: ${state.auto[d.v] ? "On" : "Off"}`);
+    render();
+  },
+  apptDay: d => { state.apptDay = d.v; render(); },
+  apptAdd: d => apptModal(d.v, d.time || ""),
+  apptSave: () => apptSave(),
+  apptInfo: d => {
+    const a = APPTS.find(x => x.id === Number(d.id));
+    toast(`${a.name} · ${a.service} at ${fmtTime(a.time)}`);
+  },
+  soon: d => toast(`${d.v} is coming soon`),
+  menu: () => openMenu(),
+  logout: () => { closeModal(); state.loggedIn = false; state.screen = "home"; render(); },
+  closeModal: () => closeModal()
+};
+
+/* ============ 9. EVENTS ============ */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  if (el.classList.contains("overlay") && (e.target !== el || el.hasAttribute("data-static"))) return;
+  const fn = ACT[el.dataset.act];
+  if (fn) fn(el.dataset, el);
+});
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "custQ") { state.custQuery = e.target.value; renderCustList(); }
+  else if (id === "billQ") { state.bill.query = e.target.value; renderBillRes(); }
+  else if (id === "campMsg") { state.camp.msg = e.target.value; const p = $("#campPreview"); if (p) p.innerHTML = campPreviewHTML(); }
+});
+document.addEventListener("change", e => {
+  const id = e.target.id;
+  if (id === "festSel") {
+    const old = state.camp.festival, nw = e.target.value;
+    state.camp.msg = state.camp.msg.split("Happy " + old).join("Happy " + nw);
+    state.camp.festival = nw;
+    render();
+  }
+  if (id === "aDate") { const t = $("#aTime"); if (t) t.innerHTML = timeOptions(e.target.value, ""); }
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.dataset.form === "login") login();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+/* ============ 10. START ============ */
+state.camp.msg = TEMPLATES[0].body;
+render();
+</script>
